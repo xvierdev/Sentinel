@@ -1,0 +1,27 @@
+services:
+  sentinel:
+    build: .
+    image: sentinel:0.1
+    container_name: sentinel
+    ports:
+      - "${PORT:-8000}:8000"
+    env_file:
+      - .env
+    networks:
+      - sigma-network
+    restart: unless-stopped
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared_sentinel
+    command: ["tunnel", "--no-autoupdate", "run", "--token", "${TOKEN}"]
+    depends_on:
+      - sentinel
+    networks:
+      - sigma-network
+    restart: unless-stopped
+    profiles:
+      - cloudflared
+
+networks:
+  sigma-network:
+    external: true
