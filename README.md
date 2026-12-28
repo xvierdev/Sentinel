@@ -46,10 +46,10 @@ export GITHUB_WEBHOOK_SECRET="seu-segredo"
 Inicie a aplicação:
 
 ```bash
-uv run uvicorn main:app --host 0.0.0.0 --port 8998
+uv run uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 
-O serviço ficará disponível em `http://localhost:8998/`. Para receber
+O serviço ficará disponível em `http://localhost:8000/`. Para receber
 webhooks do GitHub, essa URL precisa estar acessível pela internet, por exemplo
 por meio de um túnel.
 
