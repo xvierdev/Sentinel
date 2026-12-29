@@ -5,6 +5,8 @@ services:
     container_name: sentinel-dev
     ports:
       - "${PORT:-8000}:8000"
+    volumes:
+      - sentinel-logs:/app/logs
     env_file:
       - .env
     networks:
@@ -25,3 +27,6 @@ services:
 networks:
   sigma-network:
     external: true
+
+volumes:
+  sentinel-logs:
