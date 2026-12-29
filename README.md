@@ -7,15 +7,17 @@ notificações a outro serviço, que poderá encaminhar os eventos pelo Telegram
 
 O serviço recebe `POST /`, valida a assinatura HMAC-SHA256 do cabeçalho
 `X-Hub-Signature-256` e grava o payload JSON em `payload.json`, sobrescrevendo
-o arquivo a cada evento.
+o arquivo a cada evento. Cada payload autenticado também é arquivado sem
+alterações em `logs/webhooks/`, em um arquivo próprio com o hash do commit no
+nome. No terminal, o serviço registra o timestamp, hash, autor e mensagem de
+cada commit, sem despejar o payload completo.
 
 Quando `SEND_URL` está configurada, payloads com commits são validados e
-encaminhados ao serviço de destino. O encaminhamento inclui o repositório e uma
-lista com a mensagem, data, autor e arquivos adicionados, removidos e alterados
-de cada commit do push. Eventos sem commits são salvos, mas não encaminhados.
-Na mensagem encaminhada, o nome do repositório aparece primeiro como
-`repository name: <name>`, seguido pelo JSON dos commits. Sem `SEND_URL`, o
-payload é apenas salvo localmente.
+encaminhados ao serviço de destino como texto em português. Cada commit inclui
+repositório, hash, autor, mensagem, data e hora no fuso de Brasília, e listas
+de arquivos adicionados, modificados e removidos. Eventos sem commits são
+salvos, mas não encaminhados. Sem `SEND_URL`, o payload é apenas salvo
+localmente.
 
 O Swagger (`/docs`), o ReDoc (`/redoc`) e o esquema OpenAPI (`/openapi.json`)
 estão desativados.
@@ -41,6 +43,24 @@ Instale as dependências:
 ```bash
 uv sync
 ```
+
+Para instalar também as ferramentas de desenvolvimento e testes:
+
+```bash
+uv sync --group dev
+uv run pytest
+```
+
+Para executar os testes com relatório de cobertura:
+
+```bash
+uv run coverage run -m pytest
+uv run coverage report
+```
+
+As contribuições devem seguir o [guia de contribuição](CONTRIBUTING.md). O
+projeto está sob a [licença MIT](LICENSE), e as mudanças são registradas no
+[changelog](CHANGELOG.md).
 
 Configure o segredo usado para validar as assinaturas dos webhooks. Use o
 mesmo valor configurado no GitHub:
@@ -98,6 +118,10 @@ antes de iniciar os serviços, caso ainda não exista:
 ```bash
 docker network create sigma-network
 ```
+
+Os arquivos brutos dos webhooks ficam no volume Docker nomeado
+`sentinel-logs`, montado em `/app/logs`, e persistem entre reinicializações do
+container.
 
 A aplicação escuta na porta `8000` por padrão. No Docker Compose, a variável
 `PORT` define a porta publicada no host; a aplicação continua escutando na
