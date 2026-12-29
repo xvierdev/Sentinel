@@ -33,43 +33,70 @@ async def verify_github_signature(
 
 
 def validate_push_payload(payload: dict[str, object]) -> dict[str, object] | None:
-    infos = payload.get("head_commit")
-    if infos is None:
+    commits = payload.get("commits")
+    if commits is None:
         return None
-    if not isinstance(infos, dict):
+    if not isinstance(commits, list):
         raise HTTPException(
             status_code=422,
-            detail="Invalid webhook payload: head_commit must be an object",
+            detail="Invalid webhook payload: commits must be an array",
         )
+    if not commits:
+        return None
 
     repository = payload.get("repository")
-    author = infos.get("author")
     if (
         not isinstance(repository, dict)
         or not isinstance(repository.get("name"), str)
-        or not isinstance(infos.get("message"), str)
-        or not isinstance(infos.get("timestamp"), str)
-        or not isinstance(author, dict)
-        or not isinstance(author.get("name"), str)
-        or any(
-            not isinstance(infos.get(field), list)
-            for field in ("added", "removed", "modified")
-        )
     ):
         raise HTTPException(
             status_code=422,
-            detail="Invalid GitHub push payload: required commit fields are missing or invalid",
+            detail="Invalid GitHub push payload: repository name is missing or invalid",
         )
 
-    return {
-        "repository": repository["name"],
-        "message": infos["message"],
-        "timestamp": infos["timestamp"],
-        "author": author["name"],
-        "added": infos["added"],
-        "removed": infos["removed"],
-        "modified": infos["modified"],
-    }
+    commit_payloads: list[dict[str, object]] = []
+    for commit in commits:
+        if not isinstance(commit, dict):
+            raise HTTPException(
+                status_code=422,
+                detail="Invalid webhook payload: each commit must be an object",
+            )
+
+        author = commit.get("author")
+        if (
+            not isinstance(commit.get("message"), str)
+            or not isinstance(commit.get("timestamp"), str)
+            or not isinstance(author, dict)
+            or not isinstance(author.get("name"), str)
+            or any(
+                not isinstance(commit.get(field), list)
+                for field in ("added", "removed", "modified")
+            )
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail="Invalid GitHub push payload: required commit fields are missing or invalid",
+            )
+
+        commit_payload: dict[str, object] = {}
+        if commit["message"]:
+            commit_payload["message"] = commit["message"]
+        if commit["timestamp"]:
+            commit_payload["timestamp"] = commit["timestamp"]
+        if author["name"]:
+            commit_payload["author"] = author["name"]
+
+        for field in ("added", "removed", "modified"):
+            if commit[field]:
+                commit_payload[field] = commit[field]
+
+        commit_payloads.append(commit_payload)
+
+    send_payload: dict[str, object] = {"commits": commit_payloads}
+    if repository["name"]:
+        send_payload["name"] = repository["name"]
+
+    return send_payload
 
 
 @app.post("/", dependencies=[Depends(verify_github_signature)])
@@ -94,7 +121,7 @@ async def get_webhooks(request: Request):
 
     commit_info = validate_push_payload(payload)
     if commit_info is None:
-        return {"status": "Payload saved; no head_commit to forward"}
+        return {"status": "Payload saved; no commits to forward"}
 
     try:
         async with httpx2.AsyncClient() as client:
