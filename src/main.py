@@ -123,13 +123,19 @@ async def get_webhooks(request: Request):
     if commit_info is None:
         return {"status": "Payload saved; no commits to forward"}
 
+    repository_name = commit_info.get("name", "")
+    message = (
+        f"repository name: {repository_name}\n"
+        f"{json.dumps(commit_info, indent=2, ensure_ascii=False)}"
+    )
+
     try:
         async with httpx2.AsyncClient() as client:
             response = await client.post(
                 SEND_URL,
                 params={
                     "chat_id": CHAT_ID,
-                    "text": json.dumps(commit_info, indent=2, ensure_ascii=False),
+                    "text": message,
                 },
             )
             response.raise_for_status()

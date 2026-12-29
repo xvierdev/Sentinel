@@ -13,7 +13,9 @@ Quando `SEND_URL` está configurada, payloads com commits são validados e
 encaminhados ao serviço de destino. O encaminhamento inclui o repositório e uma
 lista com a mensagem, data, autor e arquivos adicionados, removidos e alterados
 de cada commit do push. Eventos sem commits são salvos, mas não encaminhados.
-Sem `SEND_URL`, o payload é apenas salvo localmente.
+Na mensagem encaminhada, o nome do repositório aparece primeiro como
+`repository name: <name>`, seguido pelo JSON dos commits. Sem `SEND_URL`, o
+payload é apenas salvo localmente.
 
 O Swagger (`/docs`), o ReDoc (`/redoc`) e o esquema OpenAPI (`/openapi.json`)
 estão desativados.
