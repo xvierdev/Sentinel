@@ -70,11 +70,14 @@ export GITHUB_WEBHOOK_SECRET="seu-segredo"
 ```
 
 Para encaminhar os eventos a outro serviço, configure também `SEND_URL` e
-`CHAT_ID`. Por exemplo, para a API do Telegram:
+`CHAT_ID`. Informe um ou mais IDs separados por vírgula; o serviço envia a
+mensagem a cada destinatário em sequência. Com um único ID, a resposta mantém
+o formato original do destino; com vários IDs, retorna uma lista de respostas
+na mesma ordem. Por exemplo, para a API do Telegram:
 
 ```bash
 export SEND_URL="https://api.telegram.org/bot<token>/sendMessage"
-export CHAT_ID="seu-chat-id"
+export CHAT_ID="seu-chat-id-1,seu-chat-id-2"
 ```
 
 Inicie a aplicação:
@@ -94,12 +97,13 @@ Crie um arquivo `.env` na raiz do projeto:
 ```dotenv
 GITHUB_WEBHOOK_SECRET=seu-segredo
 SEND_URL=https://api.telegram.org/bot<token>/sendMessage
-CHAT_ID=seu-chat-id
+CHAT_ID=seu-chat-id-1,seu-chat-id-2
 TOKEN=seu-token-do-cloudflare-tunnel
 ```
 
 `SEND_URL` e `CHAT_ID` são opcionais; sem `SEND_URL`, os payloads são apenas
-salvos localmente. `TOKEN` é necessário para iniciar o serviço `cloudflared`.
+salvos localmente. Quando o encaminhamento está habilitado, configure pelo
+menos um ID em `CHAT_ID`. `TOKEN` é necessário para iniciar o serviço `cloudflared`.
 Para iniciar somente a aplicação:
 
 ```bash

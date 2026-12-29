@@ -9,6 +9,7 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Envio sequencial de notificações para vários IDs configurados em `CHAT_ID`.
 - Testes automatizados para formatação de commits, recebimento de webhooks e
   encaminhamento simulado.
 - Medição de cobertura de testes com coverage.py.

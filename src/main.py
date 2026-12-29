@@ -12,7 +12,15 @@ from webhook_security import verify_github_signature
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
 SEND_URL = os.getenv("SEND_URL")
-CHAT_ID = os.getenv("CHAT_ID")
+
+
+def parse_chat_ids(chat_ids: str | None) -> list[str]:
+    if chat_ids is None:
+        return []
+    return [chat_id.strip() for chat_id in chat_ids.split(",") if chat_id.strip()]
+
+
+CHAT_IDS = parse_chat_ids(os.getenv("CHAT_ID"))
 
 
 @app.post("/", dependencies=[Depends(verify_github_signature)])
@@ -45,19 +53,29 @@ async def get_webhooks(request: Request):
     if commit_info is None:
         return {"status": "Payload saved; no commits to forward"}
 
+    if not CHAT_IDS:
+        raise HTTPException(
+            status_code=500,
+            detail="No chat IDs configured for webhook forwarding",
+        )
+
     message = format_push_message(commit_info)
 
     try:
+        results = []
         async with httpx2.AsyncClient() as client:
-            response = await client.post(
-                SEND_URL,
-                params={
-                    "chat_id": CHAT_ID,
-                    "text": message,
-                },
-            )
-            response.raise_for_status()
-            return response.json()
+            for chat_id in CHAT_IDS:
+                response = await client.post(
+                    SEND_URL,
+                    params={
+                        "chat_id": chat_id,
+                        "text": message,
+                    },
+                )
+                response.raise_for_status()
+                results.append(response.json())
+
+        return results[0] if len(results) == 1 else results
 
     except httpx2.TimeoutException as error:
         raise HTTPException(

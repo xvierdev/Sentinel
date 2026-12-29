@@ -136,7 +136,7 @@ def configure_failing_destination(
     monkeypatch: pytest.MonkeyPatch, error: Exception
 ) -> None:
     monkeypatch.setattr(main, "SEND_URL", "https://destination.invalid/message")
-    monkeypatch.setattr(main, "CHAT_ID", "test-chat")
+    monkeypatch.setattr(main, "CHAT_IDS", ["test-chat"])
 
     class FailingAsyncClient:
         async def __aenter__(self) -> Self:
@@ -183,7 +183,7 @@ def test_telegram_api_error_returns_bad_gateway(
     monkeypatch.setattr(
         main, "SEND_URL", "https://api.telegram.org/bot/test/sendMessage"
     )
-    monkeypatch.setattr(main, "CHAT_ID", "test-chat")
+    monkeypatch.setattr(main, "CHAT_IDS", ["test-chat"])
 
     class MockAsyncClient:
         async def __aenter__(self) -> Self:
@@ -249,7 +249,7 @@ def test_receive_and_forward_payload_with_mocked_client(
 ) -> None:
     sent_requests: list[tuple[str, dict[str, str | None]]] = []
     monkeypatch.setattr(main, "SEND_URL", "https://destination.invalid/message")
-    monkeypatch.setattr(main, "CHAT_ID", "test-chat")
+    monkeypatch.setattr(main, "CHAT_IDS", ["test-chat"])
 
     class MockResponse:
         def raise_for_status(self) -> None:
@@ -294,3 +294,67 @@ def test_receive_and_forward_payload_with_mocked_client(
         "Modificados: [README.md]\n"
         "Removidos: []"
     )
+
+
+def test_receive_and_forward_to_multiple_chat_ids_in_order(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    payload: dict[str, Any],
+) -> None:
+    sent_chat_ids: list[str] = []
+    monkeypatch.setattr(main, "SEND_URL", "https://destination.invalid/message")
+    monkeypatch.setattr(main, "CHAT_IDS", ["first-chat", "second-chat", "third-chat"])
+
+    class MockResponse:
+        def __init__(self, chat_id: str) -> None:
+            self.chat_id = chat_id
+
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict[str, str]:
+            return {"chat_id": self.chat_id}
+
+    class MockAsyncClient:
+        async def __aenter__(self) -> Self:
+            return self
+
+        async def __aexit__(
+            self,
+            exc_type: type[BaseException] | None,
+            exc_value: BaseException | None,
+            traceback: TracebackType | None,
+        ) -> None:
+            return None
+
+        async def post(self, url: str, params: dict[str, str | None]) -> MockResponse:
+            chat_id = params["chat_id"]
+            assert chat_id is not None
+            sent_chat_ids.append(chat_id)
+            return MockResponse(chat_id)
+
+    monkeypatch.setattr(main.httpx2, "AsyncClient", MockAsyncClient)
+
+    response = post_signed_payload(client, payload)
+
+    assert response.status_code == 200
+    assert sent_chat_ids == ["first-chat", "second-chat", "third-chat"]
+    assert response.json() == [
+        {"chat_id": "first-chat"},
+        {"chat_id": "second-chat"},
+        {"chat_id": "third-chat"},
+    ]
+
+
+def test_forwarding_without_chat_ids_returns_server_error(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    payload: dict[str, Any],
+) -> None:
+    monkeypatch.setattr(main, "SEND_URL", "https://destination.invalid/message")
+    monkeypatch.setattr(main, "CHAT_IDS", [])
+
+    response = post_signed_payload(client, payload)
+
+    assert response.status_code == 500
+    assert response.json()["detail"] == "No chat IDs configured for webhook forwarding"
