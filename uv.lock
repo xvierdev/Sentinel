@@ -1056,12 +1056,14 @@ source = { virtual = "." }
 dependencies = [
     { name = "aiofiles" },
     { name = "fastapi", extra = ["standard"] },
+    { name = "httpx2" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "aiofiles", specifier = ">=25.1.0" },
     { name = "fastapi", extras = ["standard"], specifier = ">=0.169.1" },
+    { name = "httpx2", specifier = ">=2.18.3" },
 ]
 
 [[package]]

@@ -7,4 +7,5 @@ requires-python = ">=3.14"
 dependencies = [
     "aiofiles>=25.1.0",
     "fastapi[standard]>=0.169.1",
+    "httpx2>=2.18.3",
 ]
