@@ -9,3 +9,23 @@ dependencies = [
     "fastapi[standard]>=0.169.1",
     "httpx2>=2.18.3",
 ]
+
+[dependency-groups]
+dev = [
+    "coverage>=7.18.1",
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+    "types-aiofiles>=25.1.0.20261220",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["test/unit", "test/integration"]
+
+[tool.coverage.run]
+source = ["src"]
+
+[tool.coverage.report]
+fail_under = 100
+show_missing = true
