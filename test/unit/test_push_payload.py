@@ -27,6 +27,9 @@ def sample_payload() -> dict[str, Any]:
 
 def test_format_push_payload_in_portuguese() -> None:
     payload = sample_payload()
+    payload["commits"][0]["added"] = ["src/new.py", "src/notifications.py"]
+    payload["commits"][0]["modified"] = ["README.md", "pyproject.toml"]
+    payload["commits"][0]["removed"] = ["old.py", "legacy.py"]
     push = validate_push_payload(payload)
 
     assert push is not None
@@ -36,9 +39,21 @@ def test_format_push_payload_in_portuguese() -> None:
         "Autor: Wesley Xavier\n"
         "Mensagem: feat: adiciona notificações\n"
         "Data e hora (horário de Brasília): 29/12/2026 15:16:37\n"
-        "Adicionados: [src/new.py]\n"
-        "Modificados: [README.md]\n"
-        "Removidos: [old.py]"
+        "Adicionados:\n"
+        "[\n"
+        '  "src/new.py",\n'
+        '  "src/notifications.py"\n'
+        "]\n"
+        "Modificados:\n"
+        "[\n"
+        '  "README.md",\n'
+        '  "pyproject.toml"\n'
+        "]\n"
+        "Removidos:\n"
+        "[\n"
+        '  "old.py",\n'
+        '  "legacy.py"\n'
+        "]"
     )
 
 
@@ -61,9 +76,9 @@ def test_format_push_payload_keeps_empty_file_lists() -> None:
 
     assert push is not None
     message = format_push_message(push)
-    assert "Adicionados: []" in message
-    assert "Modificados: []" in message
-    assert "Removidos: []" in message
+    assert "Adicionados:\n[]" in message
+    assert "Modificados:\n[]" in message
+    assert "Removidos:\n[]" in message
 
 
 def test_format_empty_commit_list() -> None:

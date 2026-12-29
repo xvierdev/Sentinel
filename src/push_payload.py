@@ -1,3 +1,4 @@
+import json
 from datetime import datetime
 from typing import TypedDict
 from zoneinfo import ZoneInfo
@@ -42,7 +43,7 @@ def format_brazilian_timestamp(timestamp: str) -> str:
 
 
 def format_file_list(paths: list[str]) -> str:
-    return f"[{', '.join(paths)}]"
+    return json.dumps(paths, indent=2, ensure_ascii=False)
 
 
 def format_push_message(payload: PushPayload) -> str:
@@ -56,9 +57,9 @@ def format_push_message(payload: PushPayload) -> str:
                     f"Autor: {commit['author']}",
                     f"Mensagem: {commit['message']}",
                     f"Data e hora (horário de Brasília): {commit['timestamp']}",
-                    f"Adicionados: {format_file_list(commit['added'])}",
-                    f"Modificados: {format_file_list(commit['modified'])}",
-                    f"Removidos: {format_file_list(commit['removed'])}",
+                    f"Adicionados:\n{format_file_list(commit['added'])}",
+                    f"Modificados:\n{format_file_list(commit['modified'])}",
+                    f"Removidos:\n{format_file_list(commit['removed'])}",
                 )
             )
         )

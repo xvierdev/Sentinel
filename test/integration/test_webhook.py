@@ -290,9 +290,9 @@ def test_receive_and_forward_payload_with_mocked_client(
         "Autor: Wesley Xavier\n"
         "Mensagem: feat: adiciona notificações\n"
         "Data e hora (horário de Brasília): 29/12/2026 15:16:37\n"
-        "Adicionados: [src/new.py]\n"
-        "Modificados: [README.md]\n"
-        "Removidos: []"
+        'Adicionados:\n[\n  "src/new.py"\n]\n'
+        'Modificados:\n[\n  "README.md"\n]\n'
+        "Removidos:\n[]"
     )
 
 
