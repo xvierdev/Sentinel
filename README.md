@@ -15,9 +15,30 @@ cada commit, sem despejar o payload completo.
 Quando `SEND_URL` está configurada, payloads com commits são validados e
 encaminhados ao serviço de destino como texto em português. Cada commit inclui
 repositório, hash, autor, mensagem, data e hora no fuso de Brasília, e listas
-de arquivos adicionados, modificados e removidos. Eventos sem commits são
-salvos, mas não encaminhados. Sem `SEND_URL`, o payload é apenas salvo
-localmente.
+de arquivos adicionados, modificados e removidos. Cada lista é um array JSON
+multilinha, com um caminho por linha, por exemplo:
+
+```text
+Repositório: Sentinel
+Hash: abc123
+Autor: Exemplo
+Mensagem: feat: adiciona arquivos
+Data e hora (horário de Brasília): 29/12/2026 15:16:37
+Adicionados:
+[
+  "src/novo_a.py",
+  "src/novo_b.py"
+]
+Modificados:
+[
+  "README.md"
+]
+Removidos:
+[]
+```
+
+Eventos sem commits são salvos, mas não encaminhados. Sem `SEND_URL`, o
+payload é apenas salvo localmente.
 
 O Swagger (`/docs`), o ReDoc (`/redoc`) e o esquema OpenAPI (`/openapi.json`)
 estão desativados.
@@ -73,7 +94,9 @@ Para encaminhar os eventos a outro serviço, configure também `SEND_URL` e
 `CHAT_ID`. Informe um ou mais IDs separados por vírgula; o serviço envia a
 mensagem a cada destinatário em sequência. Com um único ID, a resposta mantém
 o formato original do destino; com vários IDs, retorna uma lista de respostas
-na mesma ordem. Por exemplo, para a API do Telegram:
+na mesma ordem. Se o envio falhar para um destinatário, os envios seguintes
+são interrompidos; os destinatários anteriores podem já ter recebido a
+mensagem. Por exemplo, para a API do Telegram:
 
 ```bash
 export SEND_URL="https://api.telegram.org/bot<token>/sendMessage"

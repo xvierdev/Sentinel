@@ -21,5 +21,5 @@ e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 ### Alterado
 
 - Formatação das notificações de push para incluir hash, autor, data/hora de
-  Brasília e listas de arquivos em português.
+  Brasília e listas de arquivos em português como arrays JSON multilinha.
 - Organização do código em módulos para payloads e validação de assinatura.
