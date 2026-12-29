@@ -3,22 +3,26 @@
 Serviço para receber webhooks do GitHub e servir de ponte para o envio de
 notificações a outro serviço, que poderá encaminhar os eventos pelo Telegram.
 
-## Estado atual
+## Funcionamento
 
-O serviço recebe requisições `POST /`, valida a assinatura
-`X-Hub-Signature-256` usando o segredo configurado, grava o payload recebido em
-`payload.json` e devolve esse payload na resposta. O arquivo é sobrescrito a
-cada evento.
+O serviço recebe `POST /`, valida a assinatura HMAC-SHA256 do cabeçalho
+`X-Hub-Signature-256` e grava o payload JSON em `payload.json`, sobrescrevendo
+o arquivo a cada evento.
 
-> **Importante:** o encaminhamento do payload para outro serviço ainda não está
-> implementado. Portanto, a integração com o serviço de Telegram não acontece
-> nesta versão.
+Quando `SEND_URL` está configurada, payloads com `head_commit` são validados e
+encaminhados ao serviço de destino. O encaminhamento inclui o repositório, a
+mensagem, data, autor e listas de arquivos adicionados, removidos e alterados.
+Eventos sem `head_commit` são salvos, mas não encaminhados. Sem `SEND_URL`, o
+payload é apenas salvo localmente.
+
+O Swagger (`/docs`), o ReDoc (`/redoc`) e o esquema OpenAPI (`/openapi.json`)
+estão desativados.
 
 ## Tecnologias
 
 - Python 3.14
 - FastAPI e Uvicorn
-- aiofiles
+- aiofiles e httpx2
 - uv para gerenciamento de dependências
 - Docker e Docker Compose
 - Cloudflare Tunnel (opcional, na configuração do Compose)
@@ -43,6 +47,14 @@ mesmo valor configurado no GitHub:
 export GITHUB_WEBHOOK_SECRET="seu-segredo"
 ```
 
+Para encaminhar os eventos a outro serviço, configure também `SEND_URL` e
+`CHAT_ID`. Por exemplo, para a API do Telegram:
+
+```bash
+export SEND_URL="https://api.telegram.org/bot<token>/sendMessage"
+export CHAT_ID="seu-chat-id"
+```
+
 Inicie a aplicação:
 
 ```bash
@@ -59,20 +71,23 @@ Crie um arquivo `.env` na raiz do projeto:
 
 ```dotenv
 GITHUB_WEBHOOK_SECRET=seu-segredo
+SEND_URL=https://api.telegram.org/bot<token>/sendMessage
+CHAT_ID=seu-chat-id
 TOKEN=seu-token-do-cloudflare-tunnel
 ```
 
-O `TOKEN` é necessário para iniciar o serviço `cloudflared` definido no Compose.
-Se não for usar o túnel, inicie apenas o serviço da aplicação:
+`SEND_URL` e `CHAT_ID` são opcionais; sem `SEND_URL`, os payloads são apenas
+salvos localmente. `TOKEN` é necessário para iniciar o serviço `cloudflared`.
+Para iniciar somente a aplicação:
 
 ```bash
-docker compose up --build sentinel
+docker compose up --build -d sentinel
 ```
 
-Para iniciar também o Cloudflare Tunnel:
+Para iniciar a aplicação e o Cloudflare Tunnel:
 
 ```bash
-docker compose up --build
+docker compose --profile cloudflared up --build -d
 ```
 
 A configuração atual usa a rede Docker externa `sigma-network`; crie essa rede
@@ -83,8 +98,12 @@ docker network create sigma-network
 ```
 
 A aplicação escuta na porta `8000` por padrão. No Docker Compose, a variável
-`PORT` define a porta do serviço e a porta publicada no host; se não estiver
-definida, será usado `8000`.
+`PORT` define a porta publicada no host; a aplicação continua escutando na
+porta interna `8000`. Se não estiver definida, será usado `8000` também no host.
+
+No painel do Cloudflare, configure o serviço de origem como
+`http://sentinel:8000`. O nome `sentinel` e a porta `8000` são resolvidos na
+rede Docker; não use a porta publicada no host como destino entre containers.
 
 ## Configurar o webhook no GitHub
 
@@ -94,10 +113,13 @@ Nas configurações do repositório, adicione um webhook com:
 - **Content type:** `application/json`
 - **Secret:** o mesmo valor de `GITHUB_WEBHOOK_SECRET`
 - **SSL verification:** habilitada quando usar HTTPS
-- **Events:** selecione os eventos que deseja receber
+- **Events:** selecione `push` para encaminhar commits
 
 O GitHub envia a assinatura no cabeçalho `X-Hub-Signature-256`. Requisições
-sem esse cabeçalho recebem `401`; assinaturas inválidas recebem `403`.
+sem esse cabeçalho recebem `401`; assinaturas inválidas recebem `403`. JSON
+malformado recebe `400`; payloads que não sejam objetos ou que não tenham o
+formato de push esperado recebem `422`. Falhas ao encaminhar ao destino
+recebem `502`, ou `504` em caso de timeout.
 
 ## Autor
 
