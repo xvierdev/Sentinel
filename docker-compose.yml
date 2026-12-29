@@ -1,7 +1,7 @@
 services:
   sentinel:
     build: .
-    image: sentinel:v0.1.1
+    image: sentinel:v0.2.0
     container_name: sentinel-dev
     ports:
       - "${PORT:-8000}:8000"
