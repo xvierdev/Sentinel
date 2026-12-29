@@ -9,11 +9,11 @@ O serviço recebe `POST /`, valida a assinatura HMAC-SHA256 do cabeçalho
 `X-Hub-Signature-256` e grava o payload JSON em `payload.json`, sobrescrevendo
 o arquivo a cada evento.
 
-Quando `SEND_URL` está configurada, payloads com `head_commit` são validados e
-encaminhados ao serviço de destino. O encaminhamento inclui o repositório, a
-mensagem, data, autor e listas de arquivos adicionados, removidos e alterados.
-Eventos sem `head_commit` são salvos, mas não encaminhados. Sem `SEND_URL`, o
-payload é apenas salvo localmente.
+Quando `SEND_URL` está configurada, payloads com commits são validados e
+encaminhados ao serviço de destino. O encaminhamento inclui o repositório e uma
+lista com a mensagem, data, autor e arquivos adicionados, removidos e alterados
+de cada commit do push. Eventos sem commits são salvos, mas não encaminhados.
+Sem `SEND_URL`, o payload é apenas salvo localmente.
 
 O Swagger (`/docs`), o ReDoc (`/redoc`) e o esquema OpenAPI (`/openapi.json`)
 estão desativados.
